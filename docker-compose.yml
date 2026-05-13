@@ -1,0 +1,46 @@
+services:
+  ros2:
+    build:
+      context: docker/ros2
+      args:
+        - user_id=1000
+        - ros_ws=/home/dockeruser/dev_ws
+      
+
+    # Enabling GPU access with Compose
+    # https://docs.docker.com/compose/gpu-support/
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #          - capabilities: [gpu]
+    #            count: all
+
+    environment:
+      - TERM=xterm-256color
+
+      # GUI display for WSLg
+      - WAYLAND_DISPLAY=wayland-0
+      - XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir
+      - PULSE_SERVER=/mnt/wslg/PulseServer
+
+      # Force Qt to use X11/XCB
+      - QT_QPA_PLATFORM=xcb
+
+    volumes:
+      - ./:/home/dockeruser/project
+      - ./dev_ws:/home/dockeruser/dev_ws
+      - ./docker/ros2/.ros:/home/dockeruser/.ros
+      - ./docker/ros2/.gazebo/:/home/dockeruser/.gazebo
+
+      # WSLg settings
+      - /mnt/wslg:/mnt/wslg
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    ports :
+        - "8080:8080"
+        - "8081:8081"
+        - "8082:8082"
+        - "8083:8083"
+        - "6070:6070"
+        - "6080:6080"
+        - "6090:6090"
