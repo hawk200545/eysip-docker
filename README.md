@@ -2,14 +2,26 @@
 
 ## What is this?
 
-* A Docker container for ROS2 and Gazebo.
-* GUI is enabled if WSLg is installed.
+* A Docker container for ROS2 and Gazebo for a browser-based learning platform.
+* All GUI tools (Gazebo, RViz2) are accessible via the browser — no display server required.
 
 
 ## Prerequisites
 
 * docker, docker-compose
-* (Optional) WSLg
+
+
+## Port Reference
+
+| Port | Service | URL |
+|------|---------|-----|
+| 8080 | Web Terminal 1 (ttyd) | http://localhost:8080 |
+| 8081 | Web Terminal 2 (ttyd) | http://localhost:8081 |
+| 8082 | Web Terminal 3 (ttyd) | http://localhost:8082 |
+| 8083 | Web Terminal 4 (ttyd) | http://localhost:8083 |
+| 6070 | Monaco Code Editor | http://localhost:6070 |
+| 6080 | Gazebo Viewer (GzWeb) | http://localhost:6080 |
+| 6090 | RViz2 Viewer (noVNC) | http://localhost:6090 |
 
 
 ## Getting started

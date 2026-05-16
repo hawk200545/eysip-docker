@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y \
     websockify \
     nodejs \
     npm \
+    supervisor \
     libjansson-dev \
     libboost-dev \
     imagemagick \
@@ -83,6 +84,7 @@ RUN cd /opt/monaco-web \
 COPY ros_entrypoint.sh /ros_entrypoint.sh
 RUN chmod +x /ros_entrypoint.sh
 
+COPY supervisord.conf /etc/supervisord.conf
 
 # Switch to a non-root user.
 RUN useradd -m --uid ${user_id} dockeruser
@@ -110,8 +112,10 @@ RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 RUN echo "source /usr/share/colcon_cd/function/colcon_cd.sh" >> ~/.bashrc \
     && echo "export _colcon_cd_root=${ros_ws}" >> ~/.bashrc
 
+RUN mkdir -p /home/dockeruser/logs
+
 # This entrypoint is from base image.
 # See https://github.com/osrf/docker_images/blob/master/ros/galactic/ubuntu/focal/ros-core/ros_entrypoint.sh
 ENTRYPOINT ["/ros_entrypoint.sh"]
 
-CMD ["sleep", "infinity"]
+CMD ["supervisord", "-c", "/etc/supervisord.conf"]

@@ -2,4 +2,4 @@
 set -e
 
 /usr/local/bin/start-gzweb
-exec /usr/bin/gazebo "$@"
+exec /usr/bin/gzserver "$@"

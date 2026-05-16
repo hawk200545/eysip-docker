@@ -19,23 +19,11 @@ services:
     environment:
       - TERM=xterm-256color
 
-      # GUI display for WSLg
-      - WAYLAND_DISPLAY=wayland-0
-      - XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir
-      - PULSE_SERVER=/mnt/wslg/PulseServer
-
-      # Force Qt to use X11/XCB
-      - QT_QPA_PLATFORM=xcb
-
     volumes:
       - ./:/home/dockeruser/project
       - ./dev_ws:/home/dockeruser/dev_ws
       - ./docker/ros2/.ros:/home/dockeruser/.ros
       - ./docker/ros2/.gazebo/:/home/dockeruser/.gazebo
-
-      # WSLg settings
-      - /mnt/wslg:/mnt/wslg
-      - /tmp/.X11-unix:/tmp/.X11-unix
     ports :
         - "8080:8080"
         - "8081:8081"
