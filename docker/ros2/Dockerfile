@@ -93,9 +93,6 @@ USER dockeruser
 # Working directory
 WORKDIR /home/dockeruser
 
-COPY . .
-
-
 # ENVs
 ENV HOME=/home/dockeruser
 ENV PATH="/home/dockeruser/.local/bin:${PATH}"

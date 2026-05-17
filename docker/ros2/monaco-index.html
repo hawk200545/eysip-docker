@@ -1,208 +1,590 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Editor</title>
-    <style>
-      * { box-sizing: border-box; }
-      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #1e1e1e; color: #cccccc; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
-      button, input { font: inherit; }
-      #app { display: grid; grid-template-columns: 48px 300px 1fr; grid-template-rows: 35px 1fr 24px; width: 100%; height: 100%; }
-      #titlebar { grid-column: 1 / 4; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid #2b2b2b; background: #181818; }
-      #activity { grid-row: 2 / 4; background: #181818; border-right: 1px solid #2b2b2b; display: flex; flex-direction: column; align-items: center; padding-top: 10px; gap: 8px; }
-      #explorer { grid-row: 2 / 3; background: #1f1f1f; border-right: 1px solid #2b2b2b; min-width: 0; display: flex; flex-direction: column; }
-      #editor { grid-row: 2 / 3; min-width: 0; min-height: 0; }
-      #statusbar { grid-column: 2 / 4; grid-row: 3 / 4; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; background: #007acc; color: #ffffff; font-size: 12px; }
-      #path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c8c8c8; }
-      .activity-icon { width: 32px; height: 32px; border: 0; background: #2d2d2d; color: #fff; display: grid; place-items: center; padding: 0; font-size: 17px; border-left: 2px solid #007acc; }
-      .explorer-header { height: 35px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; color: #bbbbbb; text-transform: uppercase; font-size: 11px; letter-spacing: .4px; }
-      .actions { display: flex; gap: 2px; }
-      .icon-button { width: 24px; height: 24px; border: 0; color: #c5c5c5; background: transparent; padding: 0; cursor: pointer; font-size: 15px; }
-      .icon-button:hover { background: #2a2d2e; color: #fff; }
-      .workspace { height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 20px; color: #e7e7e7; font-weight: 600; border-top: 1px solid #2b2b2b; border-bottom: 1px solid #2b2b2b; background: #252526; }
-      .workspace-path { height: 26px; display: flex; align-items: center; padding: 0 20px; color: #8f8f8f; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      #create-row { display: none; gap: 6px; padding: 6px 8px 6px 20px; border-bottom: 1px solid #2b2b2b; background: #252526; }
-      #create-row.open { display: flex; }
-      #create-input { flex: 1; min-width: 0; height: 26px; border: 1px solid #007acc; background: #3c3c3c; color: #fff; padding: 0 8px; outline: none; }
-      #tree { flex: 1; overflow: auto; padding: 4px 0 8px; }
-      .entry { display: flex; align-items: center; width: 100%; gap: 7px; border: 0; background: transparent; color: #cccccc; text-align: left; padding: 0 10px 0 20px; height: 24px; cursor: pointer; }
-      .entry:hover { background: #2a2d2e; }
-      .entry.active { background: #37373d; color: #ffffff; }
-      .entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .icon { width: 16px; text-align: center; color: #c5c5c5; font-size: 13px; }
-      .folder .icon { color: #dcb67a; }
-      .file .icon { color: #8ab4f8; }
-      .empty { color: #858585; padding: 10px 20px; font-size: 12px; }
-    </style>
-  </head>
-  <body>
-    <div id="app">
-      <div id="titlebar">
-        <div id="path">No file selected</div>
-        <button class="icon-button" id="save" title="Save">S</button>
-      </div>
-      <div id="activity"><button class="activity-icon" title="Explorer">F</button></div>
-      <aside id="explorer">
-        <div class="explorer-header">
-          <span>Explorer</span>
-          <div class="actions">
-            <button class="icon-button" id="new-file" title="New File">+</button>
-            <button class="icon-button" id="new-folder" title="New Folder">[]</button>
-            <button class="icon-button" id="refresh" title="Refresh">R</button>
-          </div>
-        </div>
-        <div class="workspace"><span>v</span><span>PROJECT</span></div>
-        <div class="workspace-path" id="current-dir">/</div>
-        <div id="create-row">
-          <input id="create-input" autocomplete="off" spellcheck="false">
-          <button class="icon-button" id="create-ok" title="Create">OK</button>
-        </div>
-        <div id="tree"></div>
-      </aside>
-      <div id="editor"></div>
-      <div id="statusbar"><span id="status">Ready</span><span>Monaco</span></div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Editor</title>
+  <link rel="stylesheet" href="/vs/base/browser/ui/codicons/codicon.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1e1e1e; color: #cccccc;
+      font: 13px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+    }
+    button { font: inherit; cursor: pointer; }
+    input  { font: inherit; }
+
+    /* ── App shell ───────────────────────────────────────────────────────── */
+    #app        { display: flex; flex-direction: column; height: 100%; }
+    #workbench  { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+    /* ── Activity bar ────────────────────────────────────────────────────── */
+    #activity-bar {
+      width: 48px; flex-shrink: 0; background: #333333;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .ab-btn {
+      width: 48px; height: 48px; border: 0; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      color: #858585; font-size: 24px; position: relative;
+    }
+    .ab-btn:hover { color: #cccccc; }
+    .ab-btn.active { color: #ffffff; }
+    .ab-btn.active::before {
+      content: ''; position: absolute;
+      left: 0; top: 8px; bottom: 8px; width: 2px;
+      background: #ffffff;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────────────────── */
+    #sidebar {
+      width: 300px; flex-shrink: 0; background: #252526;
+      display: flex; flex-direction: column; overflow: hidden;
+      border-right: 1px solid #1e1e1e;
+    }
+    #sidebar.hidden { display: none; }
+
+    .sb-head {
+      height: 35px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4px 0 20px;
+      color: #bbb; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .sb-actions { display: flex; }
+    .ico-btn {
+      width: 24px; height: 24px; border: 0; background: transparent;
+      color: #cccccc; display: flex; align-items: center; justify-content: center;
+      border-radius: 4px; font-size: 16px;
+    }
+    .ico-btn:hover { background: rgba(255,255,255,0.08); }
+
+    .section-hd {
+      height: 22px; flex-shrink: 0;
+      display: flex; align-items: center; gap: 2px;
+      padding: 0 8px; color: #ccc; font-weight: 600; font-size: 12px;
+      cursor: pointer; user-select: none;
+    }
+    .section-hd:hover { background: rgba(255,255,255,0.04); }
+    .section-hd > .codicon { font-size: 16px; transition: transform .12s; }
+    .section-hd.collapsed > .codicon { transform: rotate(-90deg); }
+
+    #create-row {
+      display: none; flex-shrink: 0; align-items: center; gap: 4px;
+      padding: 3px 8px 3px 22px;
+    }
+    #create-row.open { display: flex; }
+    #create-input {
+      flex: 1; height: 22px; border: 1px solid #007acc;
+      background: #3c3c3c; color: #ccc; padding: 0 6px; outline: none;
+      border-radius: 2px;
+    }
+
+    #tree { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 8px; }
+    #tree::-webkit-scrollbar       { width: 6px; }
+    #tree::-webkit-scrollbar-thumb { background: #424242; border-radius: 3px; }
+
+    .tree-item {
+      display: flex; align-items: center; gap: 3px;
+      height: 22px; width: 100%; border: 0; background: transparent;
+      color: #cccccc; text-align: left; white-space: nowrap; overflow: hidden;
+      user-select: none;
+    }
+    .tree-item:hover { background: #2a2d2e; }
+    .tree-item.active { background: #094771; }
+    .tree-item.active:hover { background: #094771; }
+
+    .ti-chev {
+      width: 16px; flex-shrink: 0; display: flex;
+      align-items: center; justify-content: center;
+      color: #c5c5c5; font-size: 14px;
+    }
+    .ti-icon {
+      width: 16px; flex-shrink: 0; display: flex;
+      align-items: center; justify-content: center; font-size: 15px;
+    }
+    .ti-label { flex: 1; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; font-size: 13px; }
+
+    .is-dir .ti-icon { color: #c8a96e; }
+    .is-file .ti-icon { color: #c5c5c5; }
+    .lc-py   .ti-icon { color: #4B8BBE; }
+    .lc-js   .ti-icon { color: #f0db4f; }
+    .lc-ts   .ti-icon { color: #007acc; }
+    .lc-cpp  .ti-icon,
+    .lc-c    .ti-icon  { color: #f34b7d; }
+    .lc-sh   .ti-icon  { color: #89e051; }
+    .lc-xml  .ti-icon  { color: #e8bf6a; }
+    .lc-json .ti-icon  { color: #cbcb41; }
+    .lc-yaml .ti-icon  { color: #cbcb41; }
+    .lc-md   .ti-icon  { color: #519aba; }
+    .lc-html .ti-icon  { color: #e34c26; }
+    .lc-css  .ti-icon  { color: #9b4993; }
+    .lc-dock .ti-icon  { color: #0db7ed; }
+
+    /* ── Editor area ─────────────────────────────────────────────────────── */
+    #editor-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    #tab-bar {
+      height: 35px; flex-shrink: 0; background: #2d2d2d;
+      display: flex; align-items: flex-end;
+      overflow-x: auto; overflow-y: hidden;
+    }
+    #tab-bar::-webkit-scrollbar       { height: 3px; background: #2d2d2d; }
+    #tab-bar::-webkit-scrollbar-thumb { background: #555; }
+
+    .tab {
+      display: flex; align-items: center; gap: 6px;
+      height: 35px; padding: 0 10px 0 14px;
+      background: #2d2d2d; color: #969696;
+      border-right: 1px solid #252526;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      font-size: 13px; position: relative;
+    }
+    .tab:hover { background: #333333; color: #cccccc; }
+    .tab.active { background: #1e1e1e; color: #ffffff; }
+    .tab.active::after {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 1px; background: #007acc;
+    }
+    .tab-dot {
+      width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%;
+      background: #aaa; display: none;
+    }
+    .tab.active .tab-dot { background: #fff; }
+    .tab.dirty:not(:hover):not(.active) .tab-dot { display: inline-block; }
+    .tab-x {
+      width: 18px; height: 18px; flex-shrink: 0; border: 0;
+      background: transparent; color: inherit; border-radius: 3px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; visibility: hidden;
+    }
+    .tab:hover .tab-x,
+    .tab.active .tab-x { visibility: visible; }
+    .tab-x:hover { background: rgba(255,255,255,0.12); }
+
+    #editor-wrap { flex: 1; min-height: 0; position: relative; }
+    #editor  { position: absolute; inset: 0; }
+    #welcome {
+      position: absolute; inset: 0; z-index: 5;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: #1e1e1e;
+    }
+    #welcome .codicon { font-size: 72px; color: #3c3c3c; }
+    #welcome h2 { color: #5a5a5a; font-size: 14px; font-weight: 400; }
+    #welcome small { color: #444; font-size: 12px; }
+
+    /* ── Status bar ──────────────────────────────────────────────────────── */
+    #status-bar {
+      height: 22px; flex-shrink: 0; background: #007acc;
+      display: flex; align-items: center; justify-content: space-between;
+      color: #fff; font-size: 12px;
+    }
+    .sbl, .sbr { display: flex; }
+    .sb-item {
+      height: 22px; padding: 0 8px;
+      display: flex; align-items: center; gap: 4px;
+      cursor: default; white-space: nowrap;
+    }
+    .sb-item:hover { background: rgba(255,255,255,0.12); cursor: pointer; }
+    .sb-item .codicon { font-size: 13px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="workbench">
+
+    <!-- Activity bar -->
+    <div id="activity-bar">
+      <button class="ab-btn active" id="btn-toggle-sidebar" title="Explorer (Ctrl+B)">
+        <i class="codicon codicon-files"></i>
+      </button>
     </div>
 
-    <script src="/vs/loader.js"></script>
-    <script>
-      const tree = document.getElementById('tree');
-      const pathLabel = document.getElementById('path');
-      const statusLabel = document.getElementById('status');
-      const saveButton = document.getElementById('save');
-      const refreshButton = document.getElementById('refresh');
-      const newFileButton = document.getElementById('new-file');
-      const newFolderButton = document.getElementById('new-folder');
-      const currentDirLabel = document.getElementById('current-dir');
-      const createRow = document.getElementById('create-row');
-      const createInput = document.getElementById('create-input');
-      const createOk = document.getElementById('create-ok');
-      let editor;
-      let currentPath = '';
-      let currentDir = '';
-      let createType = 'file';
+    <!-- Sidebar / Explorer -->
+    <div id="sidebar">
+      <div class="sb-head">
+        Explorer
+        <div class="sb-actions">
+          <button class="ico-btn" id="btn-new-file"   title="New File"><i class="codicon codicon-new-file"></i></button>
+          <button class="ico-btn" id="btn-new-folder" title="New Folder"><i class="codicon codicon-new-folder"></i></button>
+          <button class="ico-btn" id="btn-refresh"    title="Refresh"><i class="codicon codicon-refresh"></i></button>
+          <button class="ico-btn" id="btn-collapse"   title="Collapse All Folders"><i class="codicon codicon-collapse-all"></i></button>
+        </div>
+      </div>
 
-      const languageByExt = {
-        '.bash': 'shell', '.c': 'c', '.cc': 'cpp', '.cpp': 'cpp', '.css': 'css',
-        '.h': 'cpp', '.hpp': 'cpp', '.html': 'html', '.js': 'javascript',
-        '.json': 'json', '.launch': 'xml', '.md': 'markdown', '.py': 'python',
-        '.sh': 'shell', '.ts': 'typescript', '.urdf': 'xml', '.xml': 'xml',
-        '.yaml': 'yaml', '.yml': 'yaml'
-      };
+      <div class="section-hd" id="section-hd">
+        <i class="codicon codicon-chevron-down"></i>
+        <span id="ws-label">PROJECT</span>
+      </div>
 
-      function setStatus(text) { statusLabel.textContent = text; }
-      function extension(filePath) {
-        const slash = filePath.lastIndexOf('/');
-        const dot = filePath.lastIndexOf('.');
-        return dot > slash ? filePath.slice(dot) : '';
-      }
-      function languageFor(filePath) {
-        if (filePath === 'Dockerfile' || filePath.endsWith('/Dockerfile')) return 'dockerfile';
-        return languageByExt[extension(filePath)] || 'plaintext';
-      }
-      async function api(path, options) {
-        const response = await fetch(path, options);
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || response.statusText);
-        return payload;
-      }
+      <div id="create-row">
+        <input id="create-input" autocomplete="off" spellcheck="false">
+      </div>
 
-      async function loadTree(dir = currentDir) {
-        const data = await api(`/api/tree?path=${encodeURIComponent(dir || '')}`);
-        currentDir = data.path || '';
-        currentDirLabel.textContent = '/' + currentDir;
-        tree.innerHTML = '';
-        if (currentDir) {
-          const up = currentDir.split('/').slice(0, -1).join('/');
-          tree.appendChild(entry('..', up, 'directory'));
-        }
-        if (!data.entries.length) {
-          const empty = document.createElement('div');
-          empty.className = 'empty';
-          empty.textContent = 'No files';
-          tree.appendChild(empty);
-        }
-        data.entries.forEach((item) => tree.appendChild(entry(item.name, item.path, item.type)));
-      }
+      <div id="tree"></div>
+    </div>
 
-      function entry(name, filePath, type) {
-        const button = document.createElement('button');
-        button.className = `entry ${type} ${filePath === currentPath ? 'active' : ''}`;
-        button.innerHTML = `<span class="icon">${type === 'directory' ? 'D' : 'F'}</span><span class="entry-name">${name}</span>`;
-        button.onclick = () => type === 'directory' ? loadTree(filePath) : loadFile(filePath);
-        return button;
-      }
+    <!-- Editor area -->
+    <div id="editor-area">
+      <div id="tab-bar"></div>
+      <div id="editor-wrap">
+        <div id="editor"></div>
+        <div id="welcome">
+          <i class="codicon codicon-files"></i>
+          <h2>No file is open</h2>
+          <small>Select a file from the Explorer &nbsp;·&nbsp; Ctrl+S to save</small>
+        </div>
+      </div>
+    </div>
 
-      async function loadFile(filePath) {
-        setStatus('Loading...');
-        const file = await api(`/api/file?path=${encodeURIComponent(filePath)}`);
-        currentPath = file.path;
-        pathLabel.textContent = currentPath;
-        const model = monaco.editor.createModel(file.content, languageFor(currentPath));
-        const oldModel = editor.getModel();
-        editor.setModel(model);
-        if (oldModel) oldModel.dispose();
-        await loadTree(currentDir);
-        setStatus('Loaded');
-      }
+  </div>
 
-      async function saveFile() {
-        if (!currentPath) return;
-        setStatus('Saving...');
-        await api('/api/file', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: currentPath, content: editor.getValue() })
-        });
-        setStatus('Saved');
-      }
+  <!-- Status bar -->
+  <div id="status-bar">
+    <div class="sbl">
+      <div class="sb-item" id="sb-msg">
+        <i class="codicon codicon-check"></i>
+        <span id="sb-msg-text">Ready</span>
+      </div>
+    </div>
+    <div class="sbr">
+      <div class="sb-item" id="sb-lang">Plain Text</div>
+      <div class="sb-item" id="sb-pos">Ln 1, Col 1</div>
+      <div class="sb-item">UTF-8</div>
+    </div>
+  </div>
+</div>
 
-      function openCreate(type) {
-        createType = type;
-        createInput.value = '';
-        createInput.placeholder = type === 'directory' ? 'folder name' : 'file name';
-        createRow.classList.add('open');
-        createInput.focus();
-      }
+<script src="/vs/loader.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
 
-      async function createEntry() {
-        const name = createInput.value.trim();
-        if (!name) return;
-        setStatus('Creating...');
-        const created = await api('/api/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dir: currentDir, name, type: createType })
-        });
-        createRow.classList.remove('open');
-        await loadTree(currentDir);
-        if (created.type === 'file') await loadFile(created.path);
-        setStatus('Created');
-      }
+// ── Language helpers ────────────────────────────────────────────────────────
+const EXT_LANG = {
+  '.bash':'shell','.c':'c','.cc':'cpp','.cpp':'cpp','.css':'css',
+  '.h':'cpp','.hpp':'cpp','.html':'html','.js':'javascript',
+  '.json':'json','.launch':'xml','.md':'markdown','.py':'python',
+  '.sh':'shell','.ts':'typescript','.urdf':'xml','.xml':'xml',
+  '.yaml':'yaml','.yml':'yaml',
+};
+const LANG_DISPLAY = {
+  shell:'Shell Script', c:'C', cpp:'C++', css:'CSS', html:'HTML',
+  javascript:'JavaScript', json:'JSON', markdown:'Markdown',
+  python:'Python', typescript:'TypeScript', xml:'XML', yaml:'YAML',
+  dockerfile:'Dockerfile', plaintext:'Plain Text',
+};
+const LANG_CLASS = {
+  python:'lc-py', javascript:'lc-js', typescript:'lc-ts',
+  c:'lc-c', cpp:'lc-cpp', shell:'lc-sh', xml:'lc-xml',
+  json:'lc-json', yaml:'lc-yaml', markdown:'lc-md',
+  html:'lc-html', css:'lc-css', dockerfile:'lc-dock',
+};
 
-      require.config({ paths: { vs: '/vs' } });
-      require(['vs/editor/editor.main'], () => {
-        editor = monaco.editor.create(document.getElementById('editor'), {
-          value: '', language: 'plaintext', theme: 'vs-dark', automaticLayout: true,
-          minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false
-        });
-        saveButton.onclick = saveFile;
-        refreshButton.onclick = () => loadTree().catch((error) => setStatus(error.message));
-        newFileButton.onclick = () => openCreate('file');
-        newFolderButton.onclick = () => openCreate('directory');
-        createOk.onclick = () => createEntry().catch((error) => setStatus(error.message));
-        createInput.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') createEntry().catch((error) => setStatus(error.message));
-          if (event.key === 'Escape') createRow.classList.remove('open');
-        });
-        window.addEventListener('keydown', (event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-            event.preventDefault();
-            saveFile();
-          }
-        });
-        loadTree().catch((error) => setStatus(error.message));
-      });
-    </script>
-  </body>
+function fileExt(p) {
+  const s = p.lastIndexOf('/'), d = p.lastIndexOf('.');
+  return d > s ? p.slice(d) : '';
+}
+function langFor(p) {
+  if (p === 'Dockerfile' || p.endsWith('/Dockerfile')) return 'dockerfile';
+  return EXT_LANG[fileExt(p)] || 'plaintext';
+}
+function basename(p) { return p.split('/').pop() || p; }
+
+// ── API ─────────────────────────────────────────────────────────────────────
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ── Status bar ──────────────────────────────────────────────────────────────
+function setMsg(text, icon = 'codicon-check') {
+  $('sb-msg-text').textContent = text;
+  const i = $('sb-msg').querySelector('.codicon');
+  i.className = `codicon ${icon}`;
+}
+function setLang(lang) { $('sb-lang').textContent = LANG_DISPLAY[lang] || 'Plain Text'; }
+
+// ── State ───────────────────────────────────────────────────────────────────
+const tabs      = new Map();  // path → { model, dirty, name }
+let   activeTab = null;
+const expanded  = new Set();  // expanded folder paths; '' = root
+const dirCache  = new Map();  // dir path → entries[]
+let   createType = 'file';
+let   createDir  = '';
+let   sectionOpen  = true;
+let   sidebarOpen  = true;
+let   editor;
+
+// ── Tree ─────────────────────────────────────────────────────────────────────
+async function fetchDir(dir) {
+  if (!dirCache.has(dir)) {
+    const data = await api(`/api/tree?path=${encodeURIComponent(dir)}`);
+    if (dir === '') {
+      $('ws-label').textContent = (data.root || 'project').split('/').pop().toUpperCase();
+    }
+    dirCache.set(dir, data.entries);
+  }
+  return dirCache.get(dir);
+}
+
+async function renderTree() {
+  const el = $('tree');
+  el.innerHTML = '';
+  if (!sectionOpen) return;
+  try { await appendEntries('', 0, el); }
+  catch (e) { setMsg(e.message, 'codicon-error'); }
+}
+
+async function appendEntries(dir, depth, container) {
+  const entries = await fetchDir(dir);
+  for (const e of entries) {
+    container.appendChild(makeItem(e, depth));
+    if (e.type === 'directory' && expanded.has(e.path)) {
+      await appendEntries(e.path, depth + 1, container);
+    }
+  }
+}
+
+function makeItem(entry, depth) {
+  const isDir  = entry.type === 'directory';
+  const isOpen = isDir && expanded.has(entry.path);
+  const lang   = isDir ? null : langFor(entry.path);
+  const lc     = lang ? (LANG_CLASS[lang] || '') : '';
+
+  const btn = document.createElement('button');
+  btn.className = [
+    'tree-item',
+    isDir ? 'is-dir' : `is-file ${lc}`,
+    !isDir && entry.path === activeTab ? 'active' : '',
+  ].join(' ').trim();
+  btn.style.paddingLeft = `${8 + depth * 16}px`;
+
+  // chevron
+  const chev = document.createElement('span');
+  chev.className = 'ti-chev';
+  if (isDir) {
+    chev.innerHTML = `<i class="codicon codicon-chevron-${isOpen ? 'down' : 'right'}"></i>`;
+  }
+  btn.appendChild(chev);
+
+  // file/folder icon
+  const ico = document.createElement('span');
+  ico.className = 'ti-icon';
+  ico.innerHTML = isDir
+    ? `<i class="codicon codicon-${isOpen ? 'folder-opened' : 'folder'}"></i>`
+    : `<i class="codicon codicon-file"></i>`;
+  btn.appendChild(ico);
+
+  // label
+  const lbl = document.createElement('span');
+  lbl.className = 'ti-label';
+  lbl.textContent = entry.name;
+  btn.appendChild(lbl);
+
+  btn.onclick = () => isDir
+    ? toggleDir(entry.path)
+    : openFile(entry.path).catch(e => setMsg(e.message, 'codicon-error'));
+
+  return btn;
+}
+
+async function toggleDir(path) {
+  expanded.has(path) ? expanded.delete(path) : expanded.add(path);
+  createDir = path; // default create location = last toggled folder
+  await renderTree();
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+function renderTabs() {
+  const bar = $('tab-bar');
+  bar.innerHTML = '';
+  for (const [path, info] of tabs) {
+    const div = document.createElement('div');
+    div.className = `tab${path === activeTab ? ' active' : ''}${info.dirty ? ' dirty' : ''}`;
+
+    const name = document.createElement('span');
+    name.textContent = info.name;
+    div.appendChild(name);
+
+    const dot = document.createElement('span');
+    dot.className = 'tab-dot';
+    div.appendChild(dot);
+
+    const close = document.createElement('button');
+    close.className = 'tab-x';
+    close.innerHTML = '<i class="codicon codicon-close"></i>';
+    close.title = 'Close';
+    close.onclick = ev => { ev.stopPropagation(); closeTab(path); };
+    div.appendChild(close);
+
+    div.onclick = () => switchTab(path);
+    bar.appendChild(div);
+  }
+  $('welcome').style.display = tabs.size === 0 ? 'flex' : 'none';
+}
+
+function switchTab(path) {
+  if (activeTab === path) return;
+  activeTab = path;
+  const info = tabs.get(path);
+  if (info) {
+    editor.setModel(info.model);
+    setLang(langFor(path));
+  }
+  renderTabs();
+  renderTree();
+}
+
+function closeTab(path) {
+  const info = tabs.get(path);
+  if (info) info.model.dispose();
+  tabs.delete(path);
+  if (activeTab === path) {
+    const keys = [...tabs.keys()];
+    activeTab = keys.length ? keys[keys.length - 1] : null;
+    if (activeTab) {
+      editor.setModel(tabs.get(activeTab).model);
+      setLang(langFor(activeTab));
+    } else {
+      editor.setModel(null);
+      setLang('plaintext');
+    }
+  }
+  renderTabs();
+  renderTree();
+}
+
+// ── File ops ──────────────────────────────────────────────────────────────────
+async function openFile(path) {
+  if (tabs.has(path)) { switchTab(path); return; }
+  setMsg('Loading…', 'codicon-sync');
+  const file = await api(`/api/file?path=${encodeURIComponent(path)}`);
+  const lang  = langFor(path);
+  const model = monaco.editor.createModel(file.content, lang);
+  model.onDidChangeContent(() => {
+    const t = tabs.get(path);
+    if (t && !t.dirty) { t.dirty = true; renderTabs(); }
+  });
+  tabs.set(path, { model, dirty: false, name: basename(path) });
+  activeTab = path;
+  editor.setModel(model);
+  setLang(lang);
+  renderTabs();
+  renderTree();
+  setMsg('Ready');
+}
+
+async function saveFile() {
+  if (!activeTab) return;
+  const info = tabs.get(activeTab);
+  if (!info) return;
+  setMsg('Saving…', 'codicon-sync');
+  try {
+    await api('/api/file', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: activeTab, content: info.model.getValue() }),
+    });
+    info.dirty = false;
+    renderTabs();
+    setMsg('Saved');
+  } catch (e) {
+    setMsg(e.message, 'codicon-error');
+  }
+}
+
+// ── Create ────────────────────────────────────────────────────────────────────
+function openCreate(type) {
+  createType = type;
+  $('create-input').value = '';
+  $('create-input').placeholder = type === 'directory' ? 'New folder name' : 'New file name';
+  $('create-row').classList.add('open');
+  $('create-input').focus();
+}
+
+async function doCreate() {
+  const name = $('create-input').value.trim();
+  if (!name) { $('create-row').classList.remove('open'); return; }
+  setMsg('Creating…', 'codicon-sync');
+  try {
+    const created = await api('/api/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dir: createDir, name, type: createType }),
+    });
+    $('create-row').classList.remove('open');
+    dirCache.delete(createDir);
+    await renderTree();
+    if (created.type === 'file') await openFile(created.path);
+    setMsg('Created');
+  } catch (e) {
+    setMsg(e.message, 'codicon-error');
+  }
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+require.config({ paths: { vs: '/vs' } });
+require(['vs/editor/editor.main'], () => {
+  editor = monaco.editor.create($('editor'), {
+    model: null,
+    theme: 'vs-dark',
+    automaticLayout: true,
+    fontSize: 14,
+    lineHeight: 22,
+    fontFamily: '"Cascadia Code","Fira Code",Consolas,"Courier New",monospace',
+    fontLigatures: true,
+    minimap: { enabled: true },
+    scrollBeyondLastLine: false,
+    renderWhitespace: 'selection',
+    bracketPairColorization: { enabled: true },
+    guides: { bracketPairs: true, indentation: true },
+    smoothScrolling: true,
+    cursorBlinking: 'smooth',
+    cursorSmoothCaretAnimation: 'on',
+    padding: { top: 8, bottom: 8 },
+  });
+
+  editor.onDidChangeCursorPosition(e => {
+    $('sb-pos').textContent = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+  });
+
+  $('btn-new-file').onclick   = () => openCreate('file');
+  $('btn-new-folder').onclick = () => openCreate('directory');
+  $('btn-refresh').onclick    = () => { dirCache.clear(); renderTree().catch(e => setMsg(e.message, 'codicon-error')); };
+  $('btn-collapse').onclick   = () => { expanded.clear(); expanded.add(''); renderTree(); };
+
+  $('section-hd').onclick = () => {
+    sectionOpen = !sectionOpen;
+    $('section-hd').classList.toggle('collapsed', !sectionOpen);
+    renderTree();
+  };
+
+  $('btn-toggle-sidebar').onclick = () => {
+    sidebarOpen = !sidebarOpen;
+    $('sidebar').classList.toggle('hidden', !sidebarOpen);
+    $('btn-toggle-sidebar').classList.toggle('active', sidebarOpen);
+    editor.layout();
+  };
+
+  $('create-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter')  doCreate().catch(err => setMsg(err.message, 'codicon-error'));
+    if (e.key === 'Escape') $('create-row').classList.remove('open');
+  });
+
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'b') { $('btn-toggle-sidebar').click(); }
+  });
+
+  expanded.add('');
+  renderTree().catch(e => setMsg(e.message, 'codicon-error'));
+  renderTabs();
+});
+</script>
+</body>
 </html>

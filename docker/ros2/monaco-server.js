@@ -4,7 +4,7 @@ const path = require('path');
 const url = require('url');
 
 const PORT = Number(process.env.MONACO_PORT || 6070);
-const ROOT = path.resolve(process.env.MONACO_ROOT || '/home/dockeruser/project');
+const ROOT = path.resolve(process.env.MONACO_ROOT || '/home/dockeruser/dev_ws');
 const STATIC_ROOT = '/opt/monaco-web';
 
 const contentTypes = {
