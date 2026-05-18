@@ -61,7 +61,9 @@ COPY gzserver-wrapper.sh /usr/local/bin/gzserver
 COPY gazebo-wrapper.sh /usr/local/bin/gazebo
 COPY start_rviz_stream.sh /usr/local/bin/start-rviz-stream
 COPY rviz2-wrapper.sh /usr/local/bin/rviz2
-RUN chmod +x /usr/local/bin/start-gzweb /usr/local/bin/gzserver /usr/local/bin/gazebo \
+RUN sed -i 's/\r$//' /usr/local/bin/start-gzweb /usr/local/bin/gzserver /usr/local/bin/gazebo \
+    /usr/local/bin/start-rviz-stream /usr/local/bin/rviz2 \
+    && chmod +x /usr/local/bin/start-gzweb /usr/local/bin/gzserver /usr/local/bin/gazebo \
     /usr/local/bin/start-rviz-stream /usr/local/bin/rviz2
 RUN mv /opt/ros/${ROS_DISTRO}/bin/rviz2 /opt/ros/${ROS_DISTRO}/bin/rviz2.real \
     && cp /usr/local/bin/rviz2 /opt/ros/${ROS_DISTRO}/bin/rviz2
