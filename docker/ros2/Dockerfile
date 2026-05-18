@@ -82,7 +82,8 @@ RUN cd /opt/monaco-web \
     && chown -R ${user_id}:${user_id} /opt/monaco-web
 
 COPY ros_entrypoint.sh /ros_entrypoint.sh
-RUN chmod +x /ros_entrypoint.sh
+RUN sed -i 's/\r$//' /ros_entrypoint.sh \
+    && chmod +x /ros_entrypoint.sh
 
 COPY supervisord.conf /etc/supervisord.conf
 
