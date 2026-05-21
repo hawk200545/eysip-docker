@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE="${SCRIPT_DIR}/base/session-template.yaml"
+RESOURCE_FILE="${RESOURCE_FILE:-${SCRIPT_DIR}/resources.yaml}"
 
 NAMESPACE="${NAMESPACE:-eysip-sessions}"
 IMAGE="${IMAGE:-girisangarj/main-container:latest}"
@@ -15,20 +16,62 @@ if [[ -z "${HOST_SUFFIX:-}" ]]; then
   fi
 fi
 
+yaml_value() {
+  local key="$1"
+  local default_value="$2"
+
+  if [[ -f "${RESOURCE_FILE}" ]]; then
+    local value
+    value="$(awk -F ':' -v key="${key}" '
+      $1 == key {
+        sub(/^[[:space:]]+/, "", $2)
+        sub(/[[:space:]]+#.*$/, "", $2)
+        gsub(/^"|"$/, "", $2)
+        print $2
+        exit
+      }
+    ' "${RESOURCE_FILE}")"
+    if [[ -n "${value}" ]]; then
+      printf '%s\n' "${value}"
+      return
+    fi
+  fi
+
+  printf '%s\n' "${default_value}"
+}
+
+CPU_REQUEST="${CPU_REQUEST:-$(yaml_value cpuRequest 500m)}"
+MEMORY_REQUEST="${MEMORY_REQUEST:-$(yaml_value memoryRequest 1Gi)}"
+CPU_LIMIT="${CPU_LIMIT:-$(yaml_value cpuLimit 2)}"
+MEMORY_LIMIT="${MEMORY_LIMIT:-$(yaml_value memoryLimit 4Gi)}"
+DEV_WS_STORAGE="${DEV_WS_STORAGE:-$(yaml_value devWsStorage "${STORAGE_SIZE}")}"
+ROS_STORAGE="${ROS_STORAGE:-$(yaml_value rosStorage "${STORAGE_SIZE}")}"
+GAZEBO_STORAGE="${GAZEBO_STORAGE:-$(yaml_value gazeboStorage "${STORAGE_SIZE}")}"
+
 usage() {
   cat <<EOF
 Usage:
   $0 create <session-id>
   $0 delete <session-id>
+  $0 destroy <session-id>
   $0 status <session-id>
   $0 list
   $0 url <session-id>
+  $0 wait <session-id>
   $0 render <session-id>
 
 Environment:
   IMAGE=${IMAGE}
   NAMESPACE=${NAMESPACE}
   STORAGE_SIZE=${STORAGE_SIZE}
+  RESOURCE_FILE=${RESOURCE_FILE}
+  CPU_REQUEST=${CPU_REQUEST}
+  MEMORY_REQUEST=${MEMORY_REQUEST}
+  CPU_LIMIT=${CPU_LIMIT}
+  MEMORY_LIMIT=${MEMORY_LIMIT}
+  DEV_WS_STORAGE=${DEV_WS_STORAGE}
+  ROS_STORAGE=${ROS_STORAGE}
+  GAZEBO_STORAGE=${GAZEBO_STORAGE}
   HOST_SUFFIX=${HOST_SUFFIX}
 EOF
 }
@@ -65,7 +108,13 @@ render() {
     -e "s|__IMAGE__|${IMAGE}|g" \
     -e "s|__HOST__|${host}|g" \
     -e "s|__HOST_SUFFIX__|${HOST_SUFFIX}|g" \
-    -e "s|__STORAGE_SIZE__|${STORAGE_SIZE}|g" \
+    -e "s|__CPU_REQUEST__|${CPU_REQUEST}|g" \
+    -e "s|__MEMORY_REQUEST__|${MEMORY_REQUEST}|g" \
+    -e "s|__CPU_LIMIT__|${CPU_LIMIT}|g" \
+    -e "s|__MEMORY_LIMIT__|${MEMORY_LIMIT}|g" \
+    -e "s|__DEV_WS_STORAGE__|${DEV_WS_STORAGE}|g" \
+    -e "s|__ROS_STORAGE__|${ROS_STORAGE}|g" \
+    -e "s|__GAZEBO_STORAGE__|${GAZEBO_STORAGE}|g" \
     "${TEMPLATE}"
 }
 
@@ -79,6 +128,14 @@ create_session() {
 
 delete_session() {
   local session_id="$1"
+  kubectl delete deploy,replicaset,pod,svc,ingress \
+    -n "${NAMESPACE}" \
+    -l "eysip/session-id=${session_id}" \
+    --ignore-not-found
+}
+
+destroy_session() {
+  local session_id="$1"
   kubectl delete all,ingress,pvc \
     -n "${NAMESPACE}" \
     -l "eysip/session-id=${session_id}" \
@@ -91,6 +148,13 @@ status_session() {
     -n "${NAMESPACE}" \
     -l "eysip/session-id=${session_id}" \
     -o wide
+}
+
+wait_session() {
+  local session_id="$1"
+  kubectl rollout status "deployment/eysip-${session_id}" \
+    -n "${NAMESPACE}" \
+    --timeout="${ROLLOUT_TIMEOUT:-240s}"
 }
 
 list_sessions() {
@@ -118,16 +182,7 @@ print_urls() {
 Primary session host:
   http://${host}
 
-Convenience path routes:
-  http://${host}/terminal/1
-  http://${host}/terminal/2
-  http://${host}/terminal/3
-  http://${host}/terminal/4
-  http://${host}/editor
-  http://${host}/gazebo
-  http://${host}/rviz
-
-Root-path service hosts:
+Recommended service URLs:
   http://terminal1-${session_id}.${HOST_SUFFIX}
   http://terminal2-${session_id}.${HOST_SUFFIX}
   http://terminal3-${session_id}.${HOST_SUFFIX}
@@ -143,7 +198,7 @@ main() {
   local session_id="${2:-}"
 
   case "${command}" in
-    create|delete|status|url|render)
+    create|delete|destroy|status|url|wait|render)
       if [[ -z "${session_id}" ]]; then
         usage >&2
         exit 1
@@ -171,6 +226,10 @@ main() {
       require_kubectl
       delete_session "${session_id}"
       ;;
+    destroy)
+      require_kubectl
+      destroy_session "${session_id}"
+      ;;
     status)
       require_kubectl
       status_session "${session_id}"
@@ -181,6 +240,10 @@ main() {
       ;;
     url)
       print_urls "${session_id}"
+      ;;
+    wait)
+      require_kubectl
+      wait_session "${session_id}"
       ;;
     render)
       render "${session_id}"

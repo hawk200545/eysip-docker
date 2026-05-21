@@ -44,6 +44,12 @@ The API uses the existing script:
 k8s/minikube/session.sh
 ```
 
+Per-session CPU, memory, and PVC storage defaults live in:
+
+```text
+k8s/minikube/resources.yaml
+```
+
 Session URLs default to `$(minikube ip).nip.io` hostnames, for example:
 
 ```text
@@ -89,9 +95,16 @@ curl -s http://localhost:3000/api/sessions/url \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Delete the user's session:
+Stop the user's Pod/session while keeping PVC storage:
 
 ```bash
 curl -s -X DELETE http://localhost:3000/api/sessions \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Destroy the user's session and PVC storage:
+
+```bash
+curl -s -X DELETE http://localhost:3000/api/sessions/destroy \
   -H "Authorization: Bearer $TOKEN"
 ```

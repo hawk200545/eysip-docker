@@ -102,6 +102,10 @@ WORKDIR /home/user
 # ENVs
 ENV HOME=/home/user
 ENV PATH="/home/user/.local/bin:${PATH}"
+ENV DISPLAY=:98
+ENV NO_AT_BRIDGE=1
+ENV LIBGL_ALWAYS_SOFTWARE=1
+ENV QT_X11_NO_MITSHM=1
 
 # Force Python stdout and stderr streams to be unbuffered.
 ENV PYTHONUNBUFFERED=1
@@ -135,6 +139,14 @@ RUN printf '%s\n' \
     'source /opt/ros/${ROS_DISTRO}/setup.bash' \
     'source /usr/share/colcon_cd/function/colcon_cd.sh' \
     "export _colcon_cd_root=${ros_ws}" \
+    'export DISPLAY="${DISPLAY:-:98}"' \
+    'export NO_AT_BRIDGE="${NO_AT_BRIDGE:-1}"' \
+    'export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"' \
+    'export QT_X11_NO_MITSHM="${QT_X11_NO_MITSHM:-1}"' \
+    'unset WAYLAND_DISPLAY' \
+    'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"' \
+    'mkdir -p "${XDG_RUNTIME_DIR}"' \
+    'chmod 700 "${XDG_RUNTIME_DIR}" 2>/dev/null || true' \
     "if [ -f '${ros_ws}/install/setup.bash' ]; then" \
     "    source '${ros_ws}/install/setup.bash'" \
     'fi' \

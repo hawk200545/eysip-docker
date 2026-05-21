@@ -52,6 +52,17 @@ export class SessionsService {
     };
   }
 
+  async destroy(owner: string) {
+    const sessionId = this.sessionIdFor(owner);
+    const result = await this.runScript(['destroy', sessionId]);
+    this.sessions.delete(sessionId);
+    return {
+      sessionId,
+      destroyed: true,
+      result,
+    };
+  }
+
   async status(owner: string) {
     const sessionId = this.sessionIdFor(owner);
     return {
@@ -65,6 +76,14 @@ export class SessionsService {
     return {
       sessionId,
       result: await this.runScript(['url', sessionId]),
+    };
+  }
+
+  async wait(owner: string) {
+    const sessionId = this.sessionIdFor(owner);
+    return {
+      sessionId,
+      result: await this.runScript(['wait', sessionId]),
     };
   }
 
@@ -93,7 +112,7 @@ export class SessionsService {
           ...process.env,
           IMAGE: process.env.IMAGE || 'girisangarj/main-container:latest',
         },
-        timeout: 120_000,
+        timeout: 300_000,
         maxBuffer: 1024 * 1024 * 5,
       });
       return { command, stdout, stderr };

@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EYSIP Cockpit</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f171b;
+        --panel: #17242a;
+        --line: #2b3b42;
+        --text: #e6eef0;
+        --muted: #9fb0b7;
+        --accent: #39b8a5;
+        --danger: #ffb4a9;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 56px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        background: #101c21;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 17px;
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      a,
+      button {
+        min-height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 10px;
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        text-decoration: none;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      .cockpit-grid {
+        display: grid;
+        grid-template-columns: minmax(420px, 1.1fr) minmax(360px, 0.9fr);
+        grid-template-rows: calc((100vh - 72px) * 0.56) calc((100vh - 72px) * 0.44);
+        gap: 8px;
+        height: calc(100vh - 56px);
+        padding: 8px;
+      }
+
+      .pane {
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #090f12;
+      }
+
+      .pane.editor {
+        grid-row: 1 / span 2;
+      }
+
+      .pane-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 34px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .pane-title a {
+        min-height: 0;
+        border: 0;
+        padding: 0;
+        color: var(--accent);
+        background: transparent;
+      }
+
+      iframe {
+        display: block;
+        width: 100%;
+        height: calc(100% - 34px);
+        border: 0;
+        background: #090f12;
+      }
+
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 10;
+        background: rgba(9, 15, 18, 0.94);
+      }
+
+      .loader {
+        width: min(520px, calc(100vw - 32px));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px;
+        background: #111e23;
+      }
+
+      .loader h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+
+      .loader p {
+        margin: 0 0 14px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .bar {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #24353c;
+      }
+
+      .bar span {
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+        animation: load 1.2s ease-in-out infinite;
+      }
+
+      .error {
+        color: var(--danger);
+        white-space: pre-wrap;
+      }
+
+      .floating-window {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 8;
+        display: none;
+        width: min(920px, calc(100vw - 32px));
+        height: min(640px, calc(100vh - 88px));
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #090f12;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      }
+
+      .floating-window.open {
+        display: block;
+      }
+
+      .floating-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .floating-title button {
+        min-height: 28px;
+        padding: 0 9px;
+      }
+
+      .floating-window iframe {
+        height: calc(100% - 36px);
+      }
+
+      @keyframes load {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(230%); }
+      }
+
+      @media (max-width: 900px) {
+        header {
+          height: auto;
+          min-height: 56px;
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 12px;
+        }
+
+        .cockpit-grid {
+          grid-template-columns: 1fr;
+          grid-template-rows: 520px 420px 360px;
+          height: auto;
+        }
+
+          .pane.editor {
+            grid-row: auto;
+          }
+
+          .floating-window {
+            right: 8px;
+            bottom: 8px;
+            width: calc(100vw - 16px);
+            height: min(560px, calc(100vh - 84px));
+          }
+        }
+      </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>EYSIP Cockpit</h1>
+        <div class="status" id="status">Preparing session</div>
+      </div>
+      <div class="actions">
+        <a id="editor-open" href="#" target="_blank" rel="noreferrer">Editor</a>
+        <a id="gazebo-open" href="#" target="_blank" rel="noreferrer">Gazebo</a>
+        <a id="terminal-open" href="#" target="_blank" rel="noreferrer">Terminal</a>
+        <button id="rviz-toggle" type="button" disabled>RViz</button>
+        <button id="reload" type="button">Reload</button>
+      </div>
+    </header>
+
+    <main class="cockpit-grid">
+      <section class="pane editor">
+        <div class="pane-title">
+          <span>Editor</span>
+          <a id="editor-open-pane" href="#" target="_blank" rel="noreferrer">Open</a>
+        </div>
+        <iframe id="editor-frame" title="Editor"></iframe>
+      </section>
+
+      <section class="pane">
+        <div class="pane-title">
+          <span>Gazebo</span>
+          <a id="gazebo-open-pane" href="#" target="_blank" rel="noreferrer">Open</a>
+        </div>
+        <iframe id="gazebo-frame" title="Gazebo"></iframe>
+      </section>
+
+      <section class="pane">
+        <div class="pane-title">
+          <span>Terminal</span>
+          <a id="terminal-open-pane" href="#" target="_blank" rel="noreferrer">Open</a>
+        </div>
+        <iframe id="terminal-frame" title="Terminal"></iframe>
+      </section>
+    </main>
+
+    <div class="overlay" id="overlay">
+      <div class="loader">
+        <h2>Launching Cockpit</h2>
+        <p id="loading-text">Creating your Kubernetes session.</p>
+        <div class="bar"><span></span></div>
+        <p class="error" id="error"></p>
+      </div>
+    </div>
+
+    <section class="floating-window" id="rviz-window" aria-label="RViz floating window">
+      <div class="floating-title">
+        <span>RViz</span>
+        <button id="rviz-close" type="button">Close</button>
+      </div>
+      <iframe id="rviz-frame" title="RViz"></iframe>
+    </section>
+
+    <script>
+      const token = localStorage.getItem('eysipToken') || '';
+      const HOT_RELOAD_INTERVAL_MS = 4000;
+      const ENDPOINT_TIMEOUT_MS = 2500;
+      let currentUrls = {};
+      let hotReloadTimer = 0;
+      let rvizOpen = false;
+
+      const els = {
+        status: document.getElementById('status'),
+        overlay: document.getElementById('overlay'),
+        loadingText: document.getElementById('loading-text'),
+        error: document.getElementById('error'),
+        editorFrame: document.getElementById('editor-frame'),
+        gazeboFrame: document.getElementById('gazebo-frame'),
+        terminalFrame: document.getElementById('terminal-frame'),
+        rvizFrame: document.getElementById('rviz-frame'),
+        rvizWindow: document.getElementById('rviz-window'),
+        rvizToggle: document.getElementById('rviz-toggle'),
+        rvizClose: document.getElementById('rviz-close'),
+        reload: document.getElementById('reload'),
+        editorLinks: [document.getElementById('editor-open'), document.getElementById('editor-open-pane')],
+        gazeboLinks: [document.getElementById('gazebo-open'), document.getElementById('gazebo-open-pane')],
+        terminalLinks: [document.getElementById('terminal-open'), document.getElementById('terminal-open-pane')],
+      };
+
+      async function api(path, options = {}) {
+        const headers = {
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const response = await fetch(path, { ...options, headers });
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : {};
+        if (!response.ok) throw data;
+        return data;
+      }
+
+      function extractLinks(text) {
+        return [...String(text || '').matchAll(/https?:\/\/[^\s]+/g)].map(match => match[0]);
+      }
+
+      function serviceUrls(text) {
+        const links = extractLinks(text);
+        return {
+          editor: links.find(url => /^https?:\/\/editor-/.test(url)) || links.find(url => /\/editor$/.test(url)),
+          gazebo: links.find(url => /^https?:\/\/gazebo-/.test(url)) || links.find(url => /\/gazebo$/.test(url)),
+          terminal: links.find(url => /^https?:\/\/terminal1-/.test(url)) || links.find(url => /\/terminal\/1$/.test(url)),
+          rviz: links.find(url => /^https?:\/\/rviz-/.test(url)) || links.find(url => /\/rviz$/.test(url)),
+        };
+      }
+
+      function setLinks(targets, url) {
+        for (const link of targets) {
+          link.href = url || '#';
+        }
+      }
+
+      function setLoading(text) {
+        els.status.textContent = text;
+        els.loadingText.textContent = text;
+      }
+
+      function frameUrl(url) {
+        const separator = url.includes('?') ? '&' : '?';
+        return `${url}${separator}cockpitReload=${Date.now()}`;
+      }
+
+      async function endpointReady(url) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), ENDPOINT_TIMEOUT_MS);
+        try {
+          await fetch(url, {
+            cache: 'no-store',
+            mode: 'no-cors',
+            signal: controller.signal,
+          });
+          return true;
+        } catch {
+          return false;
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
+      async function waitForEndpoints(urls) {
+        const pending = new Map(
+          Object.entries(urls)
+            .filter(([, url]) => Boolean(url))
+            .map(([name, url]) => [name, url])
+        );
+
+        while (pending.size > 0) {
+          setLoading(`Waiting for ${[...pending.keys()].join(', ')} to respond.`);
+          const checks = await Promise.all(
+            [...pending.entries()].map(async ([name, url]) => [name, await endpointReady(url)])
+          );
+          for (const [name, ready] of checks) {
+            if (ready) pending.delete(name);
+          }
+          if (pending.size > 0) {
+            await new Promise(resolve => setTimeout(resolve, HOT_RELOAD_INTERVAL_MS));
+          }
+        }
+      }
+
+      function reloadFrame(name) {
+        if (name === 'editor' && currentUrls.editor) els.editorFrame.src = frameUrl(currentUrls.editor);
+        if (name === 'gazebo' && currentUrls.gazebo) els.gazeboFrame.src = frameUrl(currentUrls.gazebo);
+        if (name === 'terminal' && currentUrls.terminal) els.terminalFrame.src = frameUrl(currentUrls.terminal);
+        if (name === 'rviz' && rvizOpen && currentUrls.rviz) els.rvizFrame.src = frameUrl(currentUrls.rviz);
+      }
+
+      function startHotReload() {
+        clearInterval(hotReloadTimer);
+        hotReloadTimer = setInterval(async () => {
+          if (!currentUrls.editor || !currentUrls.gazebo || !currentUrls.terminal) return;
+          const entries = [
+            ['editor', currentUrls.editor],
+            ['gazebo', currentUrls.gazebo],
+            ['terminal', currentUrls.terminal],
+          ];
+          if (rvizOpen && currentUrls.rviz) entries.push(['rviz', currentUrls.rviz]);
+
+          const checks = await Promise.all(
+            entries.map(async ([name, url]) => [name, await endpointReady(url)])
+          );
+          const unavailable = checks.filter(([, ready]) => !ready).map(([name]) => name);
+          for (const name of unavailable) {
+            reloadFrame(name);
+          }
+          if (unavailable.length > 0) {
+            els.status.textContent = `Waiting for ${unavailable.join(', ')}`;
+            return;
+          }
+          els.status.textContent = 'Cockpit ready';
+        }, HOT_RELOAD_INTERVAL_MS);
+      }
+
+      function openRviz() {
+        if (!currentUrls.rviz) return;
+        rvizOpen = true;
+        els.rvizWindow.classList.add('open');
+        els.rvizFrame.src = frameUrl(currentUrls.rviz);
+      }
+
+      function closeRviz() {
+        rvizOpen = false;
+        els.rvizWindow.classList.remove('open');
+        els.rvizFrame.removeAttribute('src');
+      }
+
+      async function launch() {
+        if (!token) {
+          els.error.textContent = 'Login in the control panel first, then launch the cockpit again.';
+          return;
+        }
+
+        els.overlay.style.display = 'grid';
+        els.error.textContent = '';
+
+        try {
+          setLoading('Creating or updating your Pod.');
+          await api('/api/sessions', { method: 'POST' });
+
+          setLoading('Waiting for the Pod to be ready.');
+          await api('/api/sessions/wait', { method: 'POST' });
+
+          setLoading('Loading service URLs.');
+          const urlsResponse = await api('/api/sessions/url');
+          const urls = serviceUrls(urlsResponse.result?.stdout || '');
+          if (!urls.editor || !urls.gazebo || !urls.terminal) {
+            throw new Error('Could not find editor, gazebo, and terminal URLs.');
+          }
+          currentUrls = urls;
+
+          setLinks(els.editorLinks, urls.editor);
+          setLinks(els.gazeboLinks, urls.gazebo);
+          setLinks(els.terminalLinks, urls.terminal);
+          els.rvizToggle.disabled = !urls.rviz;
+
+          await waitForEndpoints({ editor: urls.editor, terminal: urls.terminal });
+
+          els.editorFrame.src = frameUrl(urls.editor);
+          els.gazeboFrame.src = frameUrl(urls.gazebo);
+          els.terminalFrame.src = frameUrl(urls.terminal);
+          if (rvizOpen && urls.rviz) els.rvizFrame.src = frameUrl(urls.rviz);
+
+          setLoading('Cockpit ready.');
+          startHotReload();
+          setTimeout(() => {
+            els.overlay.style.display = 'none';
+          }, 500);
+        } catch (error) {
+          els.status.textContent = 'Launch failed';
+          els.error.textContent = JSON.stringify(error, null, 2);
+        }
+      }
+
+      els.reload.onclick = launch;
+      els.rvizToggle.onclick = openRviz;
+      els.rvizClose.onclick = closeRviz;
+      launch();
+    </script>
+  </body>
+</html>

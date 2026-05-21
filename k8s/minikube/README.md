@@ -66,8 +66,32 @@ The default settings are:
 ```bash
 IMAGE=girisangarj/main-container:latest
 NAMESPACE=eysip-sessions
-STORAGE_SIZE=5Gi
 HOST_SUFFIX=$(minikube ip).nip.io
+RESOURCE_FILE=k8s/minikube/resources.yaml
+```
+
+Resource requests, limits, and PVC sizes are controlled by:
+
+```yaml
+cpuRequest: "500m"
+memoryRequest: "1Gi"
+cpuLimit: "2"
+memoryLimit: "4Gi"
+devWsStorage: "5Gi"
+rosStorage: "1Gi"
+gazeboStorage: "2Gi"
+```
+
+Override the whole file:
+
+```bash
+RESOURCE_FILE=/path/to/resources.yaml ./k8s/minikube/session.sh create user-a
+```
+
+Or override one value directly:
+
+```bash
+CPU_LIMIT=1 MEMORY_LIMIT=2Gi ./k8s/minikube/session.sh create user-a
 ```
 
 ## Access URLs
@@ -78,20 +102,7 @@ Print URLs for a session:
 ./k8s/minikube/session.sh url user-a
 ```
 
-Convenience path routes:
-
-```text
-http://user-a.ros2.localtest.me/terminal/1
-http://user-a.ros2.localtest.me/terminal/2
-http://user-a.ros2.localtest.me/terminal/3
-http://user-a.ros2.localtest.me/terminal/4
-http://user-a.ros2.localtest.me/editor
-http://user-a.ros2.localtest.me/gazebo
-http://user-a.ros2.localtest.me/rviz
-```
-
-Some browser apps use absolute root paths for assets and websockets. If a
-convenience path route does not work cleanly, use the root-path service hosts:
+Use the root-path service hosts:
 
 ```text
 http://terminal1-user-a.ros2.localtest.me
@@ -102,6 +113,14 @@ http://editor-user-a.ros2.localtest.me
 http://gazebo-user-a.ros2.localtest.me
 http://rviz-user-a.ros2.localtest.me
 ```
+
+The Kubernetes template still includes path-based ingress routes such as
+`/editor`, but the control panel shows the root-path hosts because they are more
+reliable for apps that use absolute asset paths or websockets.
+
+GzWeb is on demand. The Gazebo URL may show no active scene until the user runs
+`gazebo ...` or `gzserver ...` inside a terminal. When the Gazebo server exits,
+GzWeb is stopped too.
 
 By default, the script uses `$(minikube ip).nip.io` so the hostname resolves to
 the minikube ingress IP. If you override `HOST_SUFFIX` with a localhost-style
@@ -137,16 +156,38 @@ Check the image pull and events:
 kubectl -n eysip-sessions describe pod -l eysip/session-id=user-a
 ```
 
-## Delete Sessions
+## Stop Sessions
 
-Delete all resources for one session, including PVCs:
+Stop runtime resources for one session while keeping PVCs:
 
 ```bash
 ./k8s/minikube/session.sh delete user-a
 ```
 
-This targets only resources labeled with `eysip/session-id=user-a`; other user
-sessions remain running.
+This deletes the Deployment, Pod, Service, and Ingress, but keeps:
+
+```text
+eysip-user-a-dev-ws
+eysip-user-a-ros
+eysip-user-a-gazebo
+```
+
+Create the same session again to remount the existing PVCs:
+
+```bash
+./k8s/minikube/session.sh create user-a
+```
+
+## Destroy Sessions
+
+Destroy runtime resources and PVC storage for one session:
+
+```bash
+./k8s/minikube/session.sh destroy user-a
+```
+
+Both commands target only resources labeled with `eysip/session-id=user-a`;
+other user sessions remain untouched.
 
 ## Validate Isolation And Persistence
 
@@ -154,7 +195,10 @@ sessions remain running.
 2. Open the editor or terminal for `user-a`.
 3. Create a file under `/home/user/dev_ws`.
 4. Confirm the file is not present in `user-b`.
-5. Confirm `/home/user/dev_ws`, `/home/user/.ros`, and `/home/user/.gazebo`
+5. Stop `user-a` with `session.sh delete user-a`.
+6. Recreate `user-a` with `session.sh create user-a`.
+7. Confirm the file under `/home/user/dev_ws` is still present.
+8. Confirm `/home/user/dev_ws`, `/home/user/.ros`, and `/home/user/.gazebo`
    are writable by UID/GID `1000`.
 
 ## Troubleshooting Image Pulls

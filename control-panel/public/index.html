@@ -266,7 +266,9 @@
               <button class="primary" id="create-session" type="button">Create Pod</button>
               <button id="status-session" type="button">Refresh Status</button>
               <button id="url-session" type="button">Get URLs</button>
-              <button class="danger" id="delete-session" type="button">Delete Pod</button>
+              <button class="primary" id="launch-cockpit" type="button">Launch Cockpit</button>
+              <button class="danger" id="delete-session" type="button">Stop Pod</button>
+              <button class="danger" id="destroy-session" type="button">Destroy Storage</button>
             </div>
             <div class="links" id="links"></div>
           </div>
@@ -308,7 +310,9 @@
         create: document.getElementById('create-session'),
         status: document.getElementById('status-session'),
         url: document.getElementById('url-session'),
+        launchCockpit: document.getElementById('launch-cockpit'),
         remove: document.getElementById('delete-session'),
+        destroy: document.getElementById('destroy-session'),
       };
 
       function setMode(mode) {
@@ -442,7 +446,15 @@
       els.create.onclick = () => run('Create requested', () => api('/api/sessions', { method: 'POST' }));
       els.status.onclick = () => run('Status refreshed', () => api('/api/sessions/status'));
       els.url.onclick = () => run('URLs loaded', () => api('/api/sessions/url'));
-      els.remove.onclick = () => run('Delete requested', () => api('/api/sessions', { method: 'DELETE' }));
+      els.launchCockpit.onclick = () => {
+        if (!state.user) {
+          setOutput('Login or signup first.', true);
+          return;
+        }
+        window.open('/cockpit.html', '_blank', 'noopener,noreferrer');
+      };
+      els.remove.onclick = () => run('Stop requested', () => api('/api/sessions', { method: 'DELETE' }));
+      els.destroy.onclick = () => run('Destroy requested', () => api('/api/sessions/destroy', { method: 'DELETE' }));
 
       renderAuth();
       setMode('login');

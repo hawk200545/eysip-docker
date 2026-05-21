@@ -20,7 +20,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: __STORAGE_SIZE__
+      storage: __DEV_WS_STORAGE__
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -36,7 +36,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: __STORAGE_SIZE__
+      storage: __ROS_STORAGE__
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -52,7 +52,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: __STORAGE_SIZE__
+      storage: __GAZEBO_STORAGE__
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -90,6 +90,23 @@ spec:
           env:
             - name: TERM
               value: xterm-256color
+            - name: DISPLAY
+              value: ":98"
+            - name: NO_AT_BRIDGE
+              value: "1"
+            - name: LIBGL_ALWAYS_SOFTWARE
+              value: "1"
+            - name: QT_X11_NO_MITSHM
+              value: "1"
+            - name: XDG_RUNTIME_DIR
+              value: /tmp/runtime-1000
+          resources:
+            requests:
+              cpu: __CPU_REQUEST__
+              memory: __MEMORY_REQUEST__
+            limits:
+              cpu: __CPU_LIMIT__
+              memory: __MEMORY_LIMIT__
           ports:
             - name: ttyd-1
               containerPort: 8080

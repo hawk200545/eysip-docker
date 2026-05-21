@@ -1,0 +1,19 @@
+# Default per-session resource profile for minikube.
+#
+# CPU values:
+# - "500m" means half a CPU core.
+# - "2" means two CPU cores.
+#
+# Memory values:
+# - Use Kubernetes quantities such as "1Gi", "2Gi", "4096Mi".
+#
+# Storage values are PVC requests. Changing these values affects newly created
+# PVCs. Existing PVCs keep their original requested size unless resized by the
+# cluster storage provider.
+cpuRequest: "500m"
+memoryRequest: "1Gi"
+cpuLimit: "2"
+memoryLimit: "4Gi"
+devWsStorage: "2Gi"
+rosStorage: "500Mi"
+gazeboStorage: "1Gi"

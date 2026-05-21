@@ -59,8 +59,15 @@ Open:
 http://localhost:3000
 ```
 
-The API calls `k8s/minikube/session.sh`, which creates and deletes the
-per-user Deployment, Service, Ingress, and PVCs.
+The API calls `k8s/minikube/session.sh`, which creates per-user Deployments,
+Services, Ingresses, and PVCs. Stopping a session keeps PVCs for persistence;
+destroying a session removes the PVCs too.
+
+Per-session CPU, memory, and PVC storage defaults live in
+`k8s/minikube/resources.yaml`.
+
+GzWeb is started on demand. It stays off when a session Pod boots, starts when a
+user runs `gazebo` or `gzserver`, and stops again when that Gazebo server exits.
 
 ### ROS2
 

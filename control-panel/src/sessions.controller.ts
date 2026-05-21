@@ -33,9 +33,21 @@ export class SessionsController {
     return this.sessionsService.urls(user.username);
   }
 
+  @Post('/wait')
+  wait(@Headers('authorization') authorization?: string) {
+    const user = this.authService.requireUser(authorization);
+    return this.sessionsService.wait(user.username);
+  }
+
   @Delete()
   delete(@Headers('authorization') authorization?: string) {
     const user = this.authService.requireUser(authorization);
     return this.sessionsService.delete(user.username);
+  }
+
+  @Delete('/destroy')
+  destroy(@Headers('authorization') authorization?: string) {
+    const user = this.authService.requireUser(authorization);
+    return this.sessionsService.destroy(user.username);
   }
 }
