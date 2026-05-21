@@ -1,5 +1,7 @@
 *.log
 __pycache__/
+node_modules/
+dist/
 
 # Docker container
 /docker/ros2/.ros/*
@@ -14,3 +16,4 @@ __pycache__/
 *.code-workspace
 
 !.gitkeep
+.codex/

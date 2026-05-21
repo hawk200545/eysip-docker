@@ -9,6 +9,8 @@
 ## Prerequisites
 
 * docker, docker-compose
+* minikube and kubectl for Kubernetes session simulation
+* Node.js and npm for the control panel
 
 
 ## Port Reference
@@ -35,6 +37,30 @@ docker compose exec ros2 bash
 ```
 
 * If your user id is not 1000, add `--build-arg user_id=$(id -u)` to `docker compose build` command.
+
+## Minikube control panel
+
+The NestJS control panel in `control-panel/` provides RAM-only signup/login and
+buttons for creating, deleting, and inspecting one Kubernetes session per user.
+
+```bash
+minikube start --cpus 4 --memory 8192 --disk-size 40g
+minikube addons enable ingress
+kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller
+
+cd control-panel
+npm install
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+The API calls `k8s/minikube/session.sh`, which creates and deletes the
+per-user Deployment, Service, Ingress, and PVCs.
 
 ### ROS2
 
@@ -81,4 +107,3 @@ docker compose down
 ```bash
 docker compose exec --user root ros2 bash
 ```
-

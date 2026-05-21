@@ -6,7 +6,7 @@
 FROM osrf/ros:galactic-desktop
 
 ARG user_id=1000
-ARG ros_ws=/home/dockeruser/dev_ws
+ARG ros_ws=/home/user/dev_ws
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -90,29 +90,64 @@ RUN sed -i 's/\r$//' /ros_entrypoint.sh \
 COPY supervisord.conf /etc/supervisord.conf
 
 # Switch to a non-root user.
-RUN useradd -m --uid ${user_id} dockeruser
-USER dockeruser
+RUN groupadd --gid ${user_id} user \
+    && useradd -m --uid ${user_id} --gid ${user_id} --shell /bin/bash user \
+    && mkdir -p /home/user/.ros /home/user/.gazebo /home/user/logs \
+    && chown -R ${user_id}:${user_id} /home/user/.ros /home/user/.gazebo /home/user/logs
+USER user
 
 # Working directory
-WORKDIR /home/dockeruser
+WORKDIR /home/user
 
 # ENVs
-ENV HOME=/home/dockeruser
-ENV PATH="/home/dockeruser/.local/bin:${PATH}"
+ENV HOME=/home/user
+ENV PATH="/home/user/.local/bin:${PATH}"
 
 # Force Python stdout and stderr streams to be unbuffered.
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONUNBUFFERED=1
 
-# Add sourcing to your shell startup script
-# https://docs.ros.org/en/galactic/Tutorials/Configuring-ROS2-Environment.html#add-sourcing-to-your-shell-startup-script
-RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
-
-# Add `colcon_cd` to your shell startup script
-# https://docs.ros.org/en/galactic/Tutorials/Configuring-ROS2-Environment.html#add-colcon-cd-to-your-shell-startup-script
-RUN echo "source /usr/share/colcon_cd/function/colcon_cd.sh" >> ~/.bashrc \
-    && echo "export _colcon_cd_root=${ros_ws}" >> ~/.bashrc
-
-RUN mkdir -p /home/dockeruser/logs
+RUN printf '%s\n' \
+    '# ~/.bashrc: platform ROS environment for interactive and scripted shells.' \
+    '' \
+    'tc__exit_on_error=false' \
+    'if shopt -po errexit > /dev/null; then' \
+    '    tc__exit_on_error=true' \
+    '    set +e' \
+    'fi' \
+    '' \
+    'HISTCONTROL=ignoreboth' \
+    'shopt -s histappend' \
+    'HISTSIZE=1000' \
+    'HISTFILESIZE=2000' \
+    'shopt -s checkwinsize' \
+    '' \
+    'if [ -x /usr/bin/dircolors ]; then' \
+    '    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"' \
+    "    alias ls='ls --color=auto'" \
+    "    alias grep='grep --color=auto'" \
+    "    alias fgrep='fgrep --color=auto'" \
+    "    alias egrep='egrep --color=auto'" \
+    'fi' \
+    "alias ll='ls -alF'" \
+    "alias la='ls -A'" \
+    "alias l='ls -CF'" \
+    '' \
+    'source /opt/ros/${ROS_DISTRO}/setup.bash' \
+    'source /usr/share/colcon_cd/function/colcon_cd.sh' \
+    "export _colcon_cd_root=${ros_ws}" \
+    "if [ -f '${ros_ws}/install/setup.bash' ]; then" \
+    "    source '${ros_ws}/install/setup.bash'" \
+    'fi' \
+    '' \
+    'if [ -f ~/.bash_aliases ]; then' \
+    '    . ~/.bash_aliases' \
+    'fi' \
+    '' \
+    '# User custom environment. Add custom exports below this line.' \
+    '' \
+    'if [[ "${tc__exit_on_error}" == "true" ]]; then set -e; fi' \
+    'unset tc__exit_on_error' \
+    > ~/.bashrc
 
 # This entrypoint is from base image.
 # See https://github.com/osrf/docker_images/blob/master/ros/galactic/ubuntu/focal/ros-core/ros_entrypoint.sh

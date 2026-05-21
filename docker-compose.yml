@@ -1,11 +1,13 @@
 services:
   ros2:
+    image: girisangarj/main-container:v1.0
     build:
       context: docker/ros2
       args:
-        - user_id=1000
-        - ros_ws=/home/dockeruser/dev_ws
-      
+        user_id: 1000
+        ros_ws: /home/user/dev_ws
+      tags:
+        - girisangarj/main-container:latest
 
     # Enabling GPU access with Compose
     # https://docs.docker.com/compose/gpu-support/
@@ -20,15 +22,19 @@ services:
       - TERM=xterm-256color
 
     volumes:
-      - ./:/home/dockeruser/project
-      - ./dev_ws:/home/dockeruser/dev_ws
-      - ./docker/ros2/.ros:/home/dockeruser/.ros
-      - ./docker/ros2/.gazebo/:/home/dockeruser/.gazebo
+      - ./:/home/user/project
+      - ./dev_ws:/home/user/dev_ws
+      - ros_data:/home/user/.ros
+      - gazebo_data:/home/user/.gazebo
     ports :
-        - "8080:8080"
-        - "8081:8081"
-        - "8082:8082"
-        - "8083:8083"
-        - "6070:6070"
-        - "6080:6080"
-        - "6090:6090"
+        - "${TTYD_1_PORT:-8084}:8080"
+        - "${TTYD_2_PORT:-8081}:8081"
+        - "${TTYD_3_PORT:-8082}:8082"
+        - "${TTYD_4_PORT:-8083}:8083"
+        - "${MONACO_PORT:-6070}:6070"
+        - "${GZWEB_PORT:-6080}:6080"
+        - "${RVIZ_PORT:-6090}:6090"
+
+volumes:
+  ros_data:
+  gazebo_data:

@@ -1,2 +1,6 @@
 #!/bin/bash
-# gzweb is managed by supervisord
+set -e
+
+if [ -S /tmp/supervisor.sock ]; then
+  supervisorctl restart gzweb
+fi

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EYSIP Session Control</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7f8;
+        --panel: #ffffff;
+        --line: #d9e0e4;
+        --text: #1b252b;
+        --muted: #64727b;
+        --accent: #126b5f;
+        --accent-dark: #0d554b;
+        --danger: #b42318;
+        --code: #122025;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      header {
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 64px;
+        gap: 16px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      main {
+        padding: 24px 0 40px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-header h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .panel-body {
+        padding: 16px;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--text);
+        min-height: 38px;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      button.primary:hover {
+        background: var(--accent-dark);
+      }
+
+      button.danger {
+        color: var(--danger);
+        border-color: #efb4ad;
+      }
+
+      button.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      label {
+        display: block;
+        margin: 12px 0 6px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      input {
+        width: 100%;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0 10px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 13px;
+        background: #fafafa;
+      }
+
+      .userline {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      .links a {
+        display: block;
+        min-height: 38px;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--accent);
+        text-decoration: none;
+        background: #fbfdfc;
+        overflow-wrap: anywhere;
+      }
+
+      pre {
+        min-height: 260px;
+        max-height: 520px;
+        margin: 0;
+        overflow: auto;
+        padding: 14px;
+        border-radius: 6px;
+        background: var(--code);
+        color: #d8e6e2;
+        font-size: 13px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+      }
+
+      .error {
+        color: var(--danger);
+      }
+
+      @media (max-width: 840px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .topbar {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 14px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="shell topbar">
+        <h1>EYSIP Session Control</h1>
+        <div class="userline" id="userline">Signed out</div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Account</h2>
+            <span class="status" id="auth-status">RAM auth</span>
+          </div>
+          <div class="panel-body">
+            <div class="tabs">
+              <button id="login-tab" class="active" type="button">Login</button>
+              <button id="signup-tab" type="button">Signup</button>
+            </div>
+            <form id="auth-form">
+              <label for="username">Username</label>
+              <input id="username" autocomplete="username" placeholder="user-a" required>
+              <label for="password">Password</label>
+              <input id="password" autocomplete="current-password" type="password" required>
+              <div class="actions" style="margin-top: 16px;">
+                <button class="primary" id="auth-submit" type="submit">Login</button>
+                <button id="logout" type="button">Logout</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Session</h2>
+            <span class="status" id="session-status">No session loaded</span>
+          </div>
+          <div class="panel-body">
+            <div class="actions">
+              <button class="primary" id="create-session" type="button">Create Pod</button>
+              <button id="status-session" type="button">Refresh Status</button>
+              <button id="url-session" type="button">Get URLs</button>
+              <button class="danger" id="delete-session" type="button">Delete Pod</button>
+            </div>
+            <div class="links" id="links"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-top: 20px;">
+        <div class="panel-header">
+          <h2>Command Output</h2>
+          <span class="status" id="busy">Idle</span>
+        </div>
+        <div class="panel-body">
+          <pre id="output">Use signup or login, then create a session.</pre>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const state = {
+        mode: 'login',
+        token: localStorage.getItem('eysipToken') || '',
+        user: JSON.parse(localStorage.getItem('eysipUser') || 'null'),
+      };
+
+      const els = {
+        loginTab: document.getElementById('login-tab'),
+        signupTab: document.getElementById('signup-tab'),
+        authSubmit: document.getElementById('auth-submit'),
+        authForm: document.getElementById('auth-form'),
+        username: document.getElementById('username'),
+        password: document.getElementById('password'),
+        logout: document.getElementById('logout'),
+        userline: document.getElementById('userline'),
+        authStatus: document.getElementById('auth-status'),
+        sessionStatus: document.getElementById('session-status'),
+        busy: document.getElementById('busy'),
+        output: document.getElementById('output'),
+        links: document.getElementById('links'),
+        create: document.getElementById('create-session'),
+        status: document.getElementById('status-session'),
+        url: document.getElementById('url-session'),
+        remove: document.getElementById('delete-session'),
+      };
+
+      function setMode(mode) {
+        state.mode = mode;
+        els.loginTab.classList.toggle('active', mode === 'login');
+        els.signupTab.classList.toggle('active', mode === 'signup');
+        els.authSubmit.textContent = mode === 'login' ? 'Login' : 'Signup';
+      }
+
+      function setBusy(isBusy) {
+        els.busy.textContent = isBusy ? 'Running' : 'Idle';
+        for (const button of document.querySelectorAll('button')) {
+          button.disabled = isBusy;
+        }
+      }
+
+      function setOutput(value, isError = false) {
+        els.output.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+        els.output.classList.toggle('error', isError);
+      }
+
+      function renderAuth() {
+        if (state.user) {
+          els.userline.textContent = `Signed in as ${state.user.username}`;
+          els.authStatus.textContent = 'Authenticated';
+        } else {
+          els.userline.textContent = 'Signed out';
+          els.authStatus.textContent = 'RAM auth';
+          els.sessionStatus.textContent = 'No session loaded';
+          els.links.innerHTML = '';
+        }
+      }
+
+      async function api(path, options = {}) {
+        const headers = {
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        };
+        if (state.token) {
+          headers.Authorization = `Bearer ${state.token}`;
+        }
+        const response = await fetch(path, { ...options, headers });
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : {};
+        if (!response.ok) {
+          throw data;
+        }
+        return data;
+      }
+
+      function saveSession(auth) {
+        state.token = auth.token;
+        state.user = auth.user;
+        localStorage.setItem('eysipToken', state.token);
+        localStorage.setItem('eysipUser', JSON.stringify(state.user));
+        renderAuth();
+      }
+
+      function clearSession() {
+        state.token = '';
+        state.user = null;
+        localStorage.removeItem('eysipToken');
+        localStorage.removeItem('eysipUser');
+        renderAuth();
+      }
+
+      function extractLinks(text) {
+        return [...String(text || '').matchAll(/https?:\/\/[^\s]+/g)].map(match => match[0]);
+      }
+
+      function renderLinks(text) {
+        const links = extractLinks(text);
+        els.links.innerHTML = '';
+        for (const href of links) {
+          const link = document.createElement('a');
+          link.href = href;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          link.textContent = href.replace(/^https?:\/\//, '');
+          els.links.appendChild(link);
+        }
+      }
+
+      async function run(label, fn) {
+        if (!state.user) {
+          setOutput('Login or signup first.', true);
+          return;
+        }
+        setBusy(true);
+        try {
+          const result = await fn();
+          const stdout = result.result?.stdout || '';
+          els.sessionStatus.textContent = label;
+          setOutput(result);
+          renderLinks(stdout);
+        } catch (error) {
+          setOutput(error, true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      els.loginTab.onclick = () => setMode('login');
+      els.signupTab.onclick = () => setMode('signup');
+
+      els.authForm.onsubmit = async event => {
+        event.preventDefault();
+        setBusy(true);
+        try {
+          const auth = await api(`/api/auth/${state.mode}`, {
+            method: 'POST',
+            body: JSON.stringify({
+              username: els.username.value,
+              password: els.password.value,
+            }),
+          });
+          saveSession(auth);
+          setOutput(auth);
+        } catch (error) {
+          setOutput(error, true);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      els.logout.onclick = () => {
+        clearSession();
+        setOutput('Signed out. In-memory server users remain until the Nest process restarts.');
+      };
+
+      els.create.onclick = () => run('Create requested', () => api('/api/sessions', { method: 'POST' }));
+      els.status.onclick = () => run('Status refreshed', () => api('/api/sessions/status'));
+      els.url.onclick = () => run('URLs loaded', () => api('/api/sessions/url'));
+      els.remove.onclick = () => run('Delete requested', () => api('/api/sessions', { method: 'DELETE' }));
+
+      renderAuth();
+      setMode('login');
+    </script>
+  </body>
+</html>
