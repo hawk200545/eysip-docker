@@ -21,7 +21,9 @@ interface ScriptResult {
 @Injectable()
 export class SessionsService {
   private readonly repoRoot = resolve(__dirname, '..', '..');
-  private readonly scriptPath = join(this.repoRoot, 'k8s', 'minikube', 'session.sh');
+  private readonly scriptPath = process.env.K8S_SESSION_SCRIPT
+    ? resolve(this.repoRoot, process.env.K8S_SESSION_SCRIPT)
+    : join(this.repoRoot, 'k8s', 'minikube', 'session.sh');
   private readonly sessions = new Map<string, SessionRecord>();
 
   async create(owner: string) {

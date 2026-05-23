@@ -44,6 +44,14 @@ The API uses the existing script:
 k8s/minikube/session.sh
 ```
 
+Override the script when targeting another Kubernetes environment:
+
+```bash
+K8S_SESSION_SCRIPT=k8s/eks/session.sh \
+HOST_SUFFIX=ros2.example.com \
+npm run dev
+```
+
 Per-session CPU, memory, and PVC storage defaults live in:
 
 ```text
