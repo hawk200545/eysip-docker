@@ -1,0 +1,17 @@
+# Default per-session resource profile for EKS experiments.
+#
+# CPU values:
+# - "500m" means half a CPU core.
+# - "2" means two CPU cores.
+#
+# Memory values:
+# - Use Kubernetes quantities such as "1Gi", "2Gi", "4096Mi".
+#
+# Storage values are EBS-backed PVC requests when using the gp3 StorageClass.
+cpuRequest: "500m"
+memoryRequest: "1Gi"
+cpuLimit: "2"
+memoryLimit: "4Gi"
+devWsStorage: "5Gi"
+rosStorage: "1Gi"
+gazeboStorage: "2Gi"
